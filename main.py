@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cutest Cat Picture Showdown entry: a ginger kitten mid-yawn, wedged in a box.
 
-v3 (LAST revision): attacks the v2 duel's deciding reason (medium) harder —
+v3 (LAST revision): attacks the v2 duel's deciding reason (medium) harder,
 individual fur clumps with tone variation and shadowed undersides (not just
 thin strokes), a stronger key light with VISIBLE falloff across the face,
 and one genuinely textured prop: a knitted blanket edge draped over the box
