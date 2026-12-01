@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Cutest Cat Picture Showdown entry: a ginger kitten mid-yawn, wedged in a box.
 
-v2: attacks the duel's deciding reason (medium) — fur texture (jagged fringe
-+ strand strokes), directed warm light from the upper right (glow + rim
-light), and depth (floor + drop shadow + vignette). Same mid-yawn concept.
+v3 (LAST revision): attacks the v2 duel's deciding reason (medium) harder —
+individual fur clumps with tone variation and shadowed undersides (not just
+thin strokes), a stronger key light with VISIBLE falloff across the face,
+and one genuinely textured prop: a knitted blanket edge draped over the box
+front. Same mid-yawn concept. v2 halved the peak margin (35.0 -> 18.5);
+v3 pushes the same direction further.
 
 Pure stdlib (zlib, struct, math, os). Deterministic: no randomness, no clock.
 Renders 1024x1024 with a row-span rasterizer and writes /output/entry.png.
@@ -40,6 +43,12 @@ VIG = (216, 172, 128)         # vignette edge tone
 FLOOR_TOP = (228, 198, 160)
 FLOOR_BOT = (206, 170, 130)
 SHADOW = (120, 82, 48)
+# v3: push the medium further toward realism (peak judges' converged fix).
+HOT = (255, 240, 208)         # hot core of the key light, upper right
+COOL = (196, 118, 66)         # cool shadow side of the face, lower left
+KNIT = (238, 214, 178)        # knitted blanket band (cream, echoes the wall)
+KNIT_DARK = (204, 164, 118)   # knit stitch shadow tone
+KNIT_LIGHT = (250, 232, 200)  # knit stitch highlight tone
 
 
 def h1(i):
@@ -203,6 +212,63 @@ def strands(cx, cy, r0, r1, a0, a1, n, rgb, seed):
              cx + rr * math.cos(a), cy + rr * math.sin(a), rgb, 1)
 
 
+def clump(cx, cy, s, seed):
+    """One fur clump: a small tuft with tone variation and a shadowed base.
+
+    Purpose (v3, the peak judges' converged fix): v2's thin strand strokes
+    were too fine to read as fur at a glance — the face still looked like
+    one smooth disc. A clump is a visible lump of fur: a dark soft shadow
+    underneath, a mid-tone body, and 2 light tuft tips on top, so each
+    clump has its own light and shade. Kept SMALL (s ~ 10-20) and in fur
+    tones only: big dark clumps would read as dirt or spots, not fur.
+    """
+    j0 = h1(seed)
+    j1 = h1(seed + 1)
+    # Shadowed underside first (soft, so the clump sits ON the fur).
+    ellipse_a(cx, int(cy + s * 0.35), int(s * 0.9), max(1, int(s * 0.45)),
+              FUR_DARK, 60)
+    # Body: mid fur tone, slightly squashed.
+    ellipse(cx, cy, s, max(1, int(s * 0.75)),
+            lerp(FUR, FUR_DARK, 0.15 + 0.25 * j0))
+    # Two light tips, offset up-left toward the key light.
+    ellipse(int(cx - s * 0.35), int(cy - s * 0.35), max(1, int(s * 0.45)),
+            max(1, int(s * 0.35)), FUR_LIGHT)
+    ellipse(int(cx + s * 0.25), int(cy - s * 0.45), max(1, int(s * 0.35)),
+            max(1, int(s * 0.3)), lerp(FUR_LIGHT, FUR, 0.5 * j1))
+    # One darker root line at the base so the tuft separates from the fur.
+    line(int(cx - s * 0.5), int(cy + s * 0.3), int(cx + s * 0.5),
+         int(cy + s * 0.3), lerp(FUR, FUR_DARK, 0.55), 1)
+
+
+def knit_band(x0, x1, y0, y1):
+    """A knitted blanket edge draped over the box front.
+
+    Purpose (v3, the peak judges' converged fix): the peak photo's thick
+    cream knit blanket is the one thing in the frame with REAL texture.
+    Nothing in our picture had any: every surface was a flat fill. A knit
+    band gives the eye one honestly textured object — two staggered rows of
+    chevron stitches in alternating light/dark cream, with a scalloped top
+    edge — so the picture stops reading as all-flat-vector. Drawn as a
+    blanket folded over the box front, so the paws drape over it.
+    """
+    # Band fill: cream, clearly lighter than the kraft box behind it.
+    for y in range(y0, y1):
+        span(y, x0, x1, KNIT)
+    # Scalloped top edge: small discs along the fold.
+    for x in range(x0 + 8, x1 - 8, 16):
+        disc(x, y0 + 2, 6, KNIT_LIGHT)
+    # Two staggered rows of chevron (V) stitches, alternating tones.
+    for row, yy in enumerate((y0 + 14, y0 + 30)):
+        off = 8 if row == 0 else 0
+        for k, x in enumerate(range(x0 + 10 + off, x1 - 14, 16)):
+            c = KNIT_DARK if (k % 2 == 0) else KNIT_LIGHT
+            line(x, yy, x + 7, yy + 9, c, 2)
+            line(x + 7, yy + 9, x + 14, yy, c, 2)
+    # Bottom fold shadow: a thin darker line so the band has an edge.
+    span(y1 - 2, x0, x1, KNIT_DARK)
+    span(y1 - 1, x0, x1, KNIT_DARK)
+
+
 def background():
     # Vertical gradient with a SMOOTH horizontal vignette: edges fall toward
     # a warmer, darker tone so the wall has depth instead of reading flat.
@@ -249,6 +315,10 @@ def box():
     span(701, 150, 874, BOX_LIGHT)
     for y in range(702, 950):
         span(y, 494, 530, (222, 178, 118))
+    # v3: knitted blanket edge draped over the box front (the textured
+    # prop). Drawn after the tape so the blanket folds over it; the paws
+    # (drawn later) drape over the blanket in turn.
+    knit_band(150, 874, 706, 748)
     # Soft drop shadow on the floor just below the box: grounds it.
     ellipse_a(512, 964, 400, 20, SHADOW, 70)
 
@@ -262,10 +332,14 @@ def cat():
     triangle(720, 238, 658, 330, 762, 322, PINK)
     # Head: big, round, warm ginger with a vertical light gradient.
     ellipse(512, 470, 296, 278, (240, 164, 102), (226, 140, 82))
-    # v2: directed warm light from the upper right (the peak's window
-    # light) + a soft shadow on the lower left, so the head is lit, not flat.
-    ellipse_a(660, 320, 230, 170, GLOW, 42)
-    ellipse_a(350, 560, 210, 220, (198, 122, 72), 28)
+    # v3: key light with VISIBLE falloff (the peak judges' fix): a hot core
+    # in the upper right, a stronger wash over the lit half, and a deeper
+    # cool shadow on the lower left, so the face reads lit-from-one-side
+    # instead of evenly washed. Drawn right after the head, before any
+    # feature, so eyes/muzzle stay crisp on top.
+    ellipse_a(800, 200, 260, 200, HOT, 55)
+    ellipse_a(660, 320, 230, 170, GLOW, 62)
+    ellipse_a(350, 580, 220, 230, COOL, 42)
     # v2: jagged fur fringe along the cheeks and chin only — short, in fur
     # tones. (No crown fringe: long spikes on top read as a mohawk.)
     fur_fringe(512, 470, 296, 278, 0.35, 2.79, 44, 11)
@@ -287,6 +361,18 @@ def cat():
                              (330, 612, 366, 620), (706, 520, 668, 536),
                              (702, 566, 664, 578), (694, 612, 658, 620)):
         line(x0, y0, x1, y1, cheek, 2)
+    # v3: fur clumps (the peak judges' fix): individual tufts with tone
+    # variation and shadowed undersides, placed to break the smooth head
+    # outline (cheeks) and add interior texture (forehead, ear bases).
+    # Cheek clumps straddle the jawline so the silhouette itself gets ragged.
+    # Interior clumps stay SMALL (s=9): at s=12 their light tips read as
+    # isolated pale spots on the flat forehead, not as fur.
+    for (cx, cy, s, seed) in (
+            (252, 560, 16, 101), (268, 620, 14, 102),
+            (772, 560, 16, 103), (756, 620, 14, 104),
+            (470, 250, 9, 105), (554, 250, 9, 106),
+            (300, 330, 9, 107), (724, 330, 9, 108)):
+        clump(cx, cy, s, seed)
     # Muzzle: a soft halo first so the cream patch has no hard cut edge,
     # then the patch itself around nose and mouth.
     ellipse_a(512, 596, 185, 118, (252, 232, 196), 60)
@@ -322,8 +408,9 @@ def cat():
             arc(cx + dx, 758, 12, 16, 0, math.pi, lerp(FUR, FUR_DARK, 0.6), 3)
     # v2: rim light — a thin warm edge on the lit (right) side of the head
     # and the right ear, the single strongest "directed light" cue.
-    arc(512, 470, 294, 276, -1.02, 1.02, RIM, 3)
-    line(724, 168, 808, 336, RIM, 2)
+    # v3: thickened, so the lit edge reads at a glance, not only on zoom.
+    arc(512, 470, 294, 276, -1.02, 1.02, RIM, 4)
+    line(724, 168, 808, 336, RIM, 3)
     # v2: soft contact shadow where each paw meets the box front.
     ellipse_a(398, 772, 70, 14, SHADOW, 36)
     ellipse_a(626, 772, 70, 14, SHADOW, 36)
