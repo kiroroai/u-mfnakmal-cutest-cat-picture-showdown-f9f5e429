@@ -28,7 +28,12 @@ network, no randomness, no clock:
   paws with toe grooves draped over the box edge.
 - **Finish** — a hand-rolled PNG encoder that tries the None and Sub row
   filters and keeps whichever compresses smallest, so the file stays lean
-  (about 16 KB at 1024x1024).
+  (about 31 KB at 1024x1024).
+- **Texture and light (v2)** — a short jagged fur fringe along the cheeks
+  and chin, soft strand strokes on the cheeks, tabby cheek stripes, a warm
+  glow and rim light from the upper right, a vignette at the wall edges,
+  and a floor band with a soft drop shadow under the box, so the kitten
+  sits in warm directed light instead of on a flat field.
 
 The program is fully deterministic: run it twice, get byte-identical PNGs.
 
